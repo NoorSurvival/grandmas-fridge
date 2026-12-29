@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GRANDMA'S FRIDGE!!!</title><meta name="description" content="A gloriously tacky fridge-magnet agent that shames you about expiring food before it costs you.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Comic Sans MS","Comic Neue",cursive;background:repeating-linear-gradient(45deg,#ff00a8 0 40px,#ffe600 40px 80px,#00e5ff 80px 120px);color:#220033}
+.door{max-width:760px;margin:18px auto;background:linear-gradient(160deg,#fff8dc,#ffd6f2 45%,#c8fff4);border:10px ridge #ff1493;border-radius:38px;padding:22px;box-shadow:0 0 0 6px #00bfff,18px 18px 0 #7b00ff}
+marquee{background:#000;color:#0f0;font-weight:bold;padding:6px;border:3px dashed #ff0}
+h1{text-align:center;font-size:clamp(34px,8vw,62px);margin:14px 0 2px;text-shadow:3px 3px #ff0,-3px -3px #0ff;transform:rotate(-2deg)}
+.magnet{display:inline-block;padding:2px 7px;margin:2px;border-radius:6px;color:#fff;box-shadow:2px 2px 0 #0006}
+.sub{text-align:center;font-size:19px;background:#fff;border:4px dotted #f0f;padding:10px;transform:rotate(1deg)}
+#nag{background:#ffffcc;border:5px solid #ff8c00;border-radius:18px;padding:14px;font-size:20px;transform:rotate(-.6deg)}
+.note{background:#fff9a8;border:2px solid #d4b000;box-shadow:4px 4px 0 #0003;padding:12px;margin:10px 0;transform:rotate(-1deg)}
+.note:nth-child(even){background:#ffc7eb;transform:rotate(1.2deg)}
+.note b{font-size:19px}.bad{outline:5px solid red}.soon{outline:5px solid orange}
+button{font-family:inherit;font-size:17px;font-weight:bold;background:#00ff88;border:4px outset #fff;border-radius:14px;padding:10px 14px;margin:5px;cursor:pointer}
+button:hover{background:#ff0;transform:rotate(-2deg) scale(1.05)}
+input,textarea{font-family:inherit;font-size:16px;padding:10px;border:3px solid #7b00ff;border-radius:10px;margin:4px;max-width:100%}
+#chat div{background:#fff;border:3px solid #00bfff;border-radius:16px;padding:10px;margin:8px 0;white-space:pre-wrap}
+#chat .me{background:#d8b4fe;text-align:right}
+.blink{animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:0}}
+.spin{display:inline-block;animation:spin 3s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+small{display:block;text-align:center}
+</style></head><body><div class="door">
+<marquee>★ WELCOME TO GRANDMA'S FRIDGE ★ CLOSE THE DOOR ★ WASTE NOT WANT NOT ★ EST. 1962 ★</marquee>
+<h1 id="title"></h1>
+<p class="sub">I watch your fridge notes &amp; Box. I shame expiring food <b>before</b> it becomes a science experiment.</p>
+<p id="nag">Opening the fridge…</p>
+<div>
+<button onclick="sample()">🧲 Try sample fridge</button>
+<button onclick="box()">📦 Read my Box notes</button>
+<button onclick="shop()">🛒 Shopping list → Box</button>
+</div>
+<form onsubmit="add(event)">
+<input id="name" placeholder="Food (e.g. Milk)" required>
+<input id="expiry" type="date" required>
+<input id="qty" placeholder="Qty">
+<button>📌 Stick note</button></form>
+<form onsubmit="paste(event)"><textarea id="note" rows="2" cols="42" placeholder="Or paste: Milk expires 2027-01-02"></textarea><button>Paste note</button></form>
+<h2>🧲 On the fridge <span class="spin">🍗</span></h2><div id="items"></div>
+<h2>💬 Talk to Grandma</h2>
+<div><button onclick="ask('hi')">Hi Grandma</button><button onclick="ask('what is expiring?')">What's expiring?</button>
+<button onclick="ask('what can I cook?')">What can I cook?</button><button onclick="ask('shopping list')">Shopping list</button></div>
+<div id="chat"></div>
+<form onsubmit="send(event)"><input id="q" size="34" placeholder="Ask Grandma…" autocomplete="off"><button>Ask!</button></form>
+<small>Sample data is labelled sample. Your notes are yours. <span class="blink">★</span> Box token never enters the Sprite.</small>
+</div><script>
+const colors=['#e00','#00a','#0a0','#f80','#a0f','#088'];
+title.innerHTML="GRANDMA'S FRIDGE".split('').map((c,i)=>c===' '?' ':`<span class="magnet" style="background:${colors[i%6]};transform:rotate(${(i%5-2)*4}deg)">${c}</span>`).join('');
+const $=id=>document.getElementById(id);
+async function api(p,b){const r=await fetch(p,{method:b?'POST':'GET',headers:{'content-type':'application/json'},body:b?JSON.stringify(b):undefined});return r.json();}
+function render(s){$('nag').textContent='👵 '+s.nag+(s.sample?' (sample fridge)':'');
+ $('items').innerHTML=s.items.length?s.items.map(i=>`<div class="note ${i.days<0?'bad':i.days<=2?'soon':''}"><b>${i.name}</b> ${s.sample?'<mark>SAMPLE</mark>':''}<br>${i.qty||''} · expires ${i.expiry} · ${i.days<0?Math.abs(i.days)+' days PAST IT':i.days===0?'TODAY':i.days===1?'tomorrow':'in '+i.days+' days'}</div>`).join('')
+ :'<div class="note">Empty fridge. Stick a note, try the sample, or read Box notes.</div>';}
+async function load(){render(await api('/api/state'));}
+async function sample(){render(await api('/api/sample',{}));}
+async function box(){const s=await api('/api/box',{});render(s);bubble(s.box.connected?`Box read: ${s.docs.length} notes, ${s.items.length} fridge items found.`:'Box not granted to this Sprite yet, darling. Upload notes still work.');}
+async function shop(){const s=await api('/api/shopping-list',{});bubble(s.markdown+(s.box.uploaded?'\n✅ Saved to Box.':'\n(Box upload: '+(s.box.reason||s.box.status)+')'));}
+async function add(e){e.preventDefault();render(await api('/api/items',{name:$('name').value,expiry:$('expiry').value,qty:$('qty').value}));e.target.reset();}
+async function paste(e){e.preventDefault();render(await api('/api/items',{note:$('note').value}));e.target.reset();}
+function bubble(t,me){const d=document.createElement('div');if(me)d.className='me';d.textContent=t;$('chat').append(d);}
+async function ask(q){bubble(q,1);const r=await api('/api/ask',{q});bubble('👵 '+r.answer);}
+async function send(e){e.preventDefault();const q=$('q').value;$('q').value='';ask(q);}
+load();
+</script></body></html>
